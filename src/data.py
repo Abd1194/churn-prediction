@@ -20,14 +20,20 @@ def manipulate(df):
         if (na.any() | space.any()):
             print(f"column {col} has {na.sum()} null values and {space.sum()} empty cells")
 
-    #there are 11 cells has empty value so I will replace it with the mean of the columns(TotalCharge)
+    #display tha records that has TptalCharge = " "
+    df[df["TotalCharges"] == " "]
+    #I notice that all these records are refered to new customers because tenure=0
+    # so I will replace " " by zero
+
     num = pd.to_numeric(df["TotalCharges"], errors="coerce")
     empty = df["TotalCharges"].astype(str).str.strip().eq("")
-    df["TotalCharges"] = num.mask(empty, num.mean())
+    df["TotalCharges"] = num.mask(empty, 0)
     print('11 empty cells handled')
+
     #delete the customer_id because it is not usable
     df = df.drop(columns="customerID", errors="ignore")
     print("id deleted")
+
     #convert a string caterogical columns to numeric datatype columns
     df["gender"] = df["gender"].map({"male": 0, "female": 1}).astype("Int64")
     df["Partner"] = df["Partner"].map({"no": 0, "yes": 1}).astype("Int64")
