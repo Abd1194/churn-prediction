@@ -1,56 +1,53 @@
 import pandas as pd
 from src.config import DATA_PATH, TARGET
 
-def manipulate(df):
-    #check for duplicate
-    if df.duplicated().any():
-        print(f"there are {df.duplicated().sum()} duplicated rows")
+
+def manipulate(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    # Check for duplicates
+    dup_count = df.duplicated().sum()
+    if dup_count > 0:
+        print(f"There are {dup_count} duplicated rows")
     else:
-        print("there are no duplicated rows")
+        print("There are no duplicated rows")
 
-    # remove extra space from begin and end and convert string values to lowercase
+    # Strip whitespace only (do NOT lowercase or encode feature columns)
     for col in df.columns:
-        if pd.api.types.is_string_dtype(df[col]):# check if column type is string or not
-            df[col] = df[col].str.strip().str.lower() # convert string to lowercase and remove extra spaces
+        if pd.api.types.is_string_dtype(df[col]):
+            df[col] = df[col].str.strip()
 
-    # Check for inconsistant values(space or None or nan)
+    # Check for inconsistent values (null or empty strings)
     for col in df.columns:
-        na=df[col].isna()
-        space=(df[col] == '')
-        if (na.any() | space.any()):
-            print(f"column {col} has {na.sum()} null values and {space.sum()} empty cells")
+        na_count = df[col].isna().sum()
+        space_count = (df[col] == "").sum()
+        if na_count > 0 or space_count > 0:
+            print(f"Column {col} has {na_count} null values and {space_count} empty cells")
 
-    #display tha records that has TotalCharge = " "
-    df[df["TotalCharges"] == " "]
-    #I notice that all these records are refered to new customers because tenure=0
-    # so I will replace " " by zero
+    # Convert TotalCharges to numeric; empty cells correspond to tenure == 0 -> fill with 0.0
+    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce").fillna(0.0)
 
-    num = pd.to_numeric(df["TotalCharges"], errors="coerce")
-    empty = df["TotalCharges"].astype(str).str.strip().eq("")
-    df["TotalCharges"] = num.mask(empty, 0)
-    print('11 empty cells handled')
-
-    #delete the customer_id because it is not needed
+    # Drop unusable ID column
     df = df.drop(columns="customerID", errors="ignore")
-    print("id deleted")
 
-    #convert a string caterogical churn to numeric datatype column
-    df["Churn"] = df["Churn"].map({"no": 0, "yes": 1}).astype("Int64")
+    # Encode only the target column (Churn: Yes -> 1, No -> 0)
+    if TARGET in df.columns and not pd.api.types.is_numeric_dtype(df[TARGET]):
+        df[TARGET] = df[TARGET].map({"No": 0, "Yes": 1}).astype(int)
 
-    #convert a string column to float column
-    df["TotalCharges"] = df["TotalCharges"].astype("float64")
-    print("data is numeric now")
-    print("dataframe become consistent and manipulated")
+    print("Data cleaned successfully")
     return df
+
 
 def load_data(path: str = DATA_PATH) -> pd.DataFrame:
-    df=pd.read_csv(path)
-    print(df.head()) #check if data loaded well
-    x,y=df.shape
-    print(f"dataframe has {y} columns and {x} records")
-    print(df.dtypes)#display the data type of columns
-    print(df.sample(10))# display 10 random records from the dataframe
-    df=manipulate(df)
-    print(df.head)
+    df = pd.read_csv(path)
+    print(df.head())
+    rows, cols = df.shape
+    print(f"DataFrame has {cols} columns and {rows} records")
+    print(df.dtypes)
+    print(df.sample(10, random_state=42))
+    df = manipulate(df)
     return df
 
+
+if __name__ == "__main__":
+    load_data()
