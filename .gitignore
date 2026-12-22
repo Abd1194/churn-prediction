@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Data (download from Kaggle, do not commit)
+data/*.csv
+
+# OS / editor
+.DS_Store
+.vscode/
