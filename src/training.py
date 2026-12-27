@@ -61,6 +61,8 @@ def train_and_tune(preprocessor, X_train, y_train):
         fitted_grids[name] = grid
 
     return fitted_grids
+
+
 def train_lr_dt_on_validation(
     preprocessor,
     X_train,
@@ -167,8 +169,19 @@ def train_lr_dt_on_validation(
     )
 
     results_df.to_csv(
-        os.path.join(output_dir, "validation_metrics.csv"),
+        os.path.join(output_dir, "lr_dt_validation_metrics.csv"),
         index=False,
     )
 
     return fitted_models, results_df
+
+
+if __name__ == "__main__":
+    from src.preprocessing import prepare_data
+
+    X_train, X_val, X_test, y_train, y_val, y_test, preprocessor = prepare_data()
+    fitted_models, results_df = train_lr_dt_on_validation(
+        preprocessor, X_train, y_train, X_val, y_val
+    )
+    print("\nValidation Metrics:")
+    print(results_df.to_string(index=False))
