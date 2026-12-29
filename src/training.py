@@ -40,11 +40,11 @@ def get_models():
         ),
         "KNN": (
             KNeighborsClassifier(),
-            {"model__n_neighbors": [5, 11], "model__weights": ["uniform", "distance"]},
+            {"model__n_neighbors": [5, 11, 21, 31, 51, 71, 101], "model__weights": ["uniform", "distance"], "model__metric": ["euclidean", "manhattan"]},
         ),
         "NaiveBayes": (
             GaussianNB(),
-            {"model__var_smoothing": [1e-9, 1e-7]},
+                {"model__var_smoothing": [1e-9, 1e-7, 1e-5, 1e-3, 1e-1]},
         ),
     }
 
@@ -175,6 +175,37 @@ def train_lr_dt_on_validation(
 
     return fitted_models, results_df
 
+
+
+def train_and_validate(files, metrics_file, preprocessor, X_train, y_train, X_val, y_val, output_dir="models"):
+    """Tune each model with 5-fold CV, score it on validation data and save it."""
+    os.makedirs(output_dir, exist_ok=True)
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    models = get_models()
+    results = []
+
+    for name, filename in files.items():
+        clf, param_grid = models[name]
+        pipe = Pipeline(steps=[("preprocessor", preprocessor), ("model", clf)])
+        grid = GridSearchCV(pipe, param_grid, cv=cv, scoring="f1", n_jobs=-1)
+        grid.fit(X_train, y_train)
+
+        y_pred = grid.predict(X_val)
+        y_prob = grid.predict_proba(X_val)[:, 1]
+        results.append({
+            "Model": name,
+            "Best_Params": str(grid.best_params_),
+            "Accuracy": round(accuracy_score(y_val, y_pred), 4),
+            "Precision": round(precision_score(y_val, y_pred, zero_division=0), 4),
+            "Recall": round(recall_score(y_val, y_pred, zero_division=0), 4),
+            "F1": round(f1_score(y_val, y_pred, zero_division=0), 4),
+            "ROC_AUC": round(roc_auc_score(y_val, y_prob), 4),
+        })
+        joblib.dump(grid.best_estimator_, os.path.join(output_dir, filename))
+
+    results_df = pd.DataFrame(results).sort_values(by="F1", ascending=False)
+    results_df.to_csv(os.path.join(output_dir, metrics_file), index=False)
+    return results_df
 
 if __name__ == "__main__":
     from src.preprocessing import prepare_data
