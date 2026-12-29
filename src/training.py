@@ -32,11 +32,11 @@ def get_models():
         ),
         "RandomForest": (
             RandomForestClassifier(class_weight="balanced", random_state=SEED),
-            {"model__n_estimators": [100, 200], "model__max_depth": [5, 10]},
+            {"model__n_estimators": [100, 300], "model__max_depth": [5, 10, 15, 20], "model__min_samples_split": [2, 10, 20, 50]},
         ),
         "GradientBoosting": (
             GradientBoostingClassifier(random_state=SEED),
-            {"model__n_estimators": [100], "model__learning_rate": [0.05, 0.1], "model__max_depth": [3, 5]},
+            {"model__n_estimators": [100, 200], "model__learning_rate": [0.01, 0.05, 0.1, 0.2], "model__max_depth": [1, 2, 3, 5]},
         ),
         "KNN": (
             KNeighborsClassifier(),
